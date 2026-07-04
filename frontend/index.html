@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TodoApp - Prática 4</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <div class="app-container">
+        <header class="app-header">
+            <h1>📝 TodoApp</h1>
+            <p>Minha Lista de Tarefas Mobile</p>
+        </header>
+
+        <div class="input-area">
+            <form id="taskForm">
+                <input type="text" id="taskTitle" placeholder="O que você precisa fazer hoje?" required>
+                <button type="submit" class="btn-add">+</button>
+            </form>
+        </div>
+
+        <div class="task-section">
+            <h2>Suas Tarefas</h2>
+            <ul id="taskList" class="task-list">
+                </ul>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api/tasks';
+
+        // 1. LISTAR TAREFAS (GET /api/tasks)
+        async function fetchTasks() {
+            try {
+                const response = await fetch(API_URL);
+                const tasks = await response.json();
+                
+                const taskList = document.getElementById('taskList');
+                taskList.innerHTML = ''; // Limpa a lista antes de renderizar
+
+                tasks.forEach(task => {
+                    const isCompleted = task.completed ? 'completed' : '';
+                    const isChecked = task.completed ? 'checked' : '';
+
+                    taskList.innerHTML += `
+                        <li class="task-item ${isCompleted}">
+                            <div class="task-content">
+                                <input type="checkbox" ${isChecked} onclick="toggleTask(${task.id}, ${task.completed})">
+                                <span class="task-text">${task.title}</span>
+                            </div>
+                            <button class="btn-delete" onclick="deleteTask(${task.id})">🗑️</button>
+                        </li>
+                    `;
+                });
+            } catch (error) {
+                console.error("Erro ao carregar tarefas:", error);
+            }
+        }
+
+        // 2. CRIAR TAREFA (POST /api/tasks)
+        document.getElementById('taskForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const titleInput = document.getElementById('taskTitle');
+            const title = titleInput.value;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title })
+                });
+
+                if (response.status === 201) {
+                    titleInput.value = ''; // Limpa o input
+                    fetchTasks(); // Atualiza a lista na tela
+                }
+            } catch (error) {
+                console.error("Erro ao criar tarefa:", error);
+            }
+        });
+
+        // 3. ALTERAR STATUS (PUT /api/tasks/:id) - Marcar como concluída/pendente
+        async function toggleTask(id, currentStatus) {
+            try {
+                await fetch(`${API_URL}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ completed: !currentStatus })
+                });
+                fetchTasks(); // Atualiza o visual
+            } catch (error) {
+                console.error("Erro ao atualizar tarefa:", error);
+            }
+        }
+
+        // 4. DELETAR TAREFA (DELETE /api/tasks/:id)
+        async function deleteTask(id) {
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'DELETE'
+                });
+                if (response.status === 200) {
+                    fetchTasks();
+                }
+            } catch (error) {
+                console.error("Erro ao deletar tarefa:", error);
+            }
+        }
+
+        // Inicializa listando as tarefas existentes ao abrir o app
+        fetchTasks();
+    </script>
+</body>
+</html>
